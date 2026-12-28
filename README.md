@@ -2,6 +2,8 @@
 
 原生 macOS 极速文件搜索工具（对标 Windows Everything），支持本地实时索引、毫秒级多核检索与只读本地 MCP 接口。
 
+![Anything 主界面](docs/screenshot.png)
+
 ## 核心特性
 
 - **高性能扫描与实时索引**：基于 POSIX `getattrlistbulk` 的 16 线程工作窃取扫描器，结合 macOS `FSEvents` 实现增量同步与实时监听。
@@ -27,6 +29,8 @@
 ├── Packaging/                 # macOS .app 打包清单与图标资源
 │   ├── AppIcon.icns
 │   └── Info.plist
+├── docs/                      # 文档与界面截图
+│   └── screenshot.png
 └── scripts/
     └── build_app.sh           # 编译、打包与自动代码签名脚本
 ```
