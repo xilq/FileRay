@@ -1,0 +1,35 @@
+# SwiftPM & Build artifacts
+.build/
+.swiftpm/
+build/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+Package.resolved
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local agent instructions
+AGENTS.md
+
+# Local runtime data & sensitive files
+*.bin
+*.sock
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.mobileprovision
