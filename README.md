@@ -49,6 +49,12 @@
 # 编译打包并自动启动 / 重启应用
 ./scripts/build_app.sh --launch
 
+# 生成包含 Applications 快捷方式的 .dmg 安装包
+./scripts/build_app.sh --dmg
+
+# 生成 .zip 分发压缩包
+./scripts/build_app.sh --zip
+
 # 仅使用本机证书重签已有 build/Anything.app
 ./scripts/build_app.sh --sign-only
 

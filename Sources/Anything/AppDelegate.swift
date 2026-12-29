@@ -22,10 +22,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var idleCheckTimer: Timer?
     private var lastActivityTime: Date = Date()
     private var didReleaseIdleMemory: Bool = false
+    private var didCompleteStartup: Bool = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         applyApplicationIcon()
+
+        guard checkAppTranslocationAndPromptIfNeeded() else {
+            return
+        }
+        didCompleteStartup = true
 
         mainWindowController = MainWindowController(
             fileIndex: fileIndex,
@@ -95,6 +101,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func checkAppTranslocationAndPromptIfNeeded() -> Bool {
+        guard Bundle.main.bundlePath.contains("/AppTranslocation/") else {
+            return true
+        }
+
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "请先将 Anything 移至「应用程序」文件夹"
+        alert.informativeText = """
+        当前应用正运行在 macOS 临时隔离路径（App Translocation）下。如果在运行期间移动或删除原安装包，系统会强制终止程序，且开机启动与磁盘权限也无法正常持久生效。
+
+        请先退出本应用，将 Anything.app 拖入「应用程序」文件夹后再重新打开。
+        """
+        alert.addButton(withTitle: "打开「应用程序」并退出")
+        alert.addButton(withTitle: "退出")
+        alert.addButton(withTitle: "仍然继续")
+
+        let response = alert.runModal()
+        switch response {
+        case .alertFirstButtonReturn:
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications", isDirectory: true))
+            NSApp.terminate(nil)
+            return false
+        case .alertSecondButtonReturn:
+            NSApp.terminate(nil)
+            return false
+        default:
+            return true
+        }
+    }
+
     private func applyApplicationIcon() {
         if let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png"),
            let icon = NSImage(contentsOf: url) {
@@ -111,7 +149,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         fsEventsMonitor?.stop()
         hotKeyManager.unregister()
-        try? fileIndex.saveSnapshot()
+        if didCompleteStartup {
+            try? fileIndex.saveSnapshot()
+        }
     }
 
     private func syncMCPServerState() {

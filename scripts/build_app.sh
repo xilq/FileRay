@@ -15,6 +15,8 @@ LAUNCH_AFTER_BUILD=false
 SIGN_ONLY=false
 FORCE_ADHOC=false
 LIST_IDENTITIES=false
+BUILD_DMG=false
+BUILD_ZIP=false
 
 for arg in "$@"; do
     case "$arg" in
@@ -32,6 +34,12 @@ for arg in "$@"; do
             ;;
         --list-identities)
             LIST_IDENTITIES=true
+            ;;
+        --dmg)
+            BUILD_DMG=true
+            ;;
+        --zip)
+            BUILD_ZIP=true
             ;;
     esac
 done
@@ -171,6 +179,33 @@ echo "Signature summary:"
 codesign -dvv "$APP_BUNDLE" 2>&1 | awk '/^(Identifier|Authority|Signature|TeamIdentifier|CDHash)=/' || true
 
 echo "Packaged: $APP_BUNDLE"
+
+APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$CONTENTS_DIR/Info.plist" 2>/dev/null || echo "0.0.1")"
+ARCH="$(uname -m)"
+
+if [ "$BUILD_DMG" = true ]; then
+    DMG_PATH="$BUILD_DIR/${APP_NAME}-${APP_VERSION}-macOS-${ARCH}.dmg"
+    DMG_STAGING="$(mktemp -d /tmp/anything-dmg-staging.XXXXXX)"
+    trap 'rm -rf "$DMG_STAGING"' EXIT
+    cp -R "$APP_BUNDLE" "$DMG_STAGING/"
+    ln -s /Applications "$DMG_STAGING/Applications"
+    rm -f "$DMG_PATH"
+    echo "Creating DMG: $DMG_PATH"
+    hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGING" -ov -format UDZO "$DMG_PATH" >/dev/null
+    rm -rf "$DMG_STAGING"
+    trap - EXIT
+    echo "DMG created: $DMG_PATH"
+    shasum -a 256 "$DMG_PATH"
+fi
+
+if [ "$BUILD_ZIP" = true ]; then
+    ZIP_PATH="$BUILD_DIR/${APP_NAME}-${APP_VERSION}-macOS-${ARCH}.zip"
+    rm -f "$ZIP_PATH"
+    echo "Creating ZIP: $ZIP_PATH"
+    ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$ZIP_PATH"
+    echo "ZIP created: $ZIP_PATH"
+    shasum -a 256 "$ZIP_PATH"
+fi
 
 if [ "$LAUNCH_AFTER_BUILD" = true ]; then
     pkill -x "$APP_NAME" 2>/dev/null || true
