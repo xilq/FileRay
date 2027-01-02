@@ -1,6 +1,6 @@
 import AppKit
 import QuickLookUI
-import AnythingCore
+import FileRayCore
 
 /// 主窗口控制器的表格视图子类，支持空格键快速查看、回车打开、⌘C 复制路径、⌘⌫ 移到废纸篓等原生按键。
 private final class ResultsTableView: NSTableView {
@@ -111,7 +111,7 @@ final class MainWindowController: NSWindowController,
     private let onUserActivity: () -> Void
 
     // 并发队列 + generation 取消，确保新按键/筛选切换永远无需等待旧查询结束
-    private let searchQueue = DispatchQueue(label: "com.local.Anything.Search", qos: .userInteractive, attributes: .concurrent)
+    private let searchQueue = DispatchQueue(label: "com.local.FileRay.Search", qos: .userInteractive, attributes: .concurrent)
     private let generationLock = NSLock()
     private var searchGeneration: UInt64 = 0
 
@@ -186,9 +186,9 @@ final class MainWindowController: NSWindowController,
             backing: .buffered,
             defer: false
         )
-        window.title = "Anything"
+        window.title = "FileRay"
         window.minSize = NSSize(width: 720, height: 400)
-        window.setFrameAutosaveName("AnythingMainWindow")
+        window.setFrameAutosaveName("FileRayMainWindow")
         window.center()
 
         super.init(window: window)
@@ -498,7 +498,7 @@ final class MainWindowController: NSWindowController,
         tableView.rowHeight = AppSettings.shared.rowDensity.rowHeight
         tableView.intercellSpacing = NSSize(width: 6, height: 1)
         tableView.autosaveTableColumns = true
-        tableView.autosaveName = "AnythingResultsColumns"
+        tableView.autosaveName = "FileRayResultsColumns"
         tableView.setDraggingSourceOperationMask([.copy, .move, .link], forLocal: false)
         tableView.target = self
         tableView.doubleAction = #selector(openSelectedItems)

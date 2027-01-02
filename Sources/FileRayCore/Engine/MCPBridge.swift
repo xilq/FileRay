@@ -1,7 +1,7 @@
 import Foundation
 
 /// 标准 MCP (Model Context Protocol) JSON-RPC 2.0 over stdio 桥接器。
-/// 通过 `Anything --mcp` 启动，零 GUI 依赖，将 AI Agent 的工具调用转发到本机 Anything IPC Socket。
+/// 通过 `FileRay --mcp` 启动，零 GUI 依赖，将 AI Agent 的工具调用转发到本机 FileRay IPC Socket。
 public final class MCPBridge {
     private let socketPath: String
 
@@ -52,7 +52,7 @@ public final class MCPBridge {
                     "tools": [:] as [String: Any]
                 ],
                 "serverInfo": [
-                    "name": "anything-mcp",
+                    "name": "fileray-mcp",
                     "version": "0.0.1"
                 ]
             ]
@@ -152,7 +152,7 @@ public final class MCPBridge {
     public static func sampleMCPConfigJSON(executablePath: String) -> String {
         let config: [String: Any] = [
             "mcpServers": [
-                "anything": [
+                "fileray": [
                     "command": executablePath,
                     "args": ["--mcp"]
                 ]
@@ -168,7 +168,7 @@ public final class MCPBridge {
     private static let toolDefinitions: [[String: Any]] = [
         [
             "name": "search_files",
-            "description": "Ultra-fast read-only file & folder search across the user's macOS disk via Anything's in-memory index (typically 1-5 ms). Supports Everything syntax (space=AND, |=OR, !=NOT, * and ? wildcards, quoted phrases), regex, path matching, category/extension filtering, and sorting by name/size/mtime/ctime.",
+            "description": "Ultra-fast read-only file & folder search across the user's macOS disk via FileRay's in-memory index (typically 1-5 ms). Supports Everything syntax (space=AND, |=OR, !=NOT, * and ? wildcards, quoted phrases), regex, path matching, category/extension filtering, and sorting by name/size/mtime/ctime.",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -225,7 +225,7 @@ public final class MCPBridge {
         ],
         [
             "name": "get_index_status",
-            "description": "Get Anything's current file index statistics (total indexed files, directories, last sync time, and active MCP directory security policy).",
+            "description": "Get FileRay's current file index statistics (total indexed files, directories, last sync time, and active MCP directory security policy).",
             "inputSchema": [
                 "type": "object",
                 "properties": [:] as [String: Any]

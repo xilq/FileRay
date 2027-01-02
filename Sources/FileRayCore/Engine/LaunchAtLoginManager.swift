@@ -1,9 +1,9 @@
 import Foundation
 
-/// 基于用户级 macOS LaunchAgent (`~/Library/LaunchAgents/com.local.Anything.plist`) 的开机自启动管理。
+/// 基于用户级 macOS LaunchAgent (`~/Library/LaunchAgents/com.local.FileRay.plist`) 的开机自启动管理。
 /// 相比仅限签名 `.app` 的 SMAppService，LaunchAgent 完美兼容未打包的本地可执行文件。
 public enum LaunchAtLoginManager {
-    public static let label = "com.local.Anything"
+    public static let label = "com.local.FileRay"
 
     public static var plistURL: URL {
         FileManager.default.homeDirectoryForCurrentUser

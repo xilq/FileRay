@@ -16,7 +16,7 @@ public final class LocalIPCServer {
 
     public static var defaultSocketPath: String {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("Anything", isDirectory: true)
+        let dir = appSupport.appendingPathComponent("FileRay", isDirectory: true)
         return dir.appendingPathComponent("ipc.sock").path
     }
 
@@ -25,8 +25,8 @@ public final class LocalIPCServer {
     private let socketPath: String
     private let policyProvider: () -> SecurityPolicy
 
-    private let acceptQueue = DispatchQueue(label: "com.local.Anything.IPC.Accept", qos: .userInitiated)
-    private let clientQueue = DispatchQueue(label: "com.local.Anything.IPC.Client", qos: .userInitiated, attributes: .concurrent)
+    private let acceptQueue = DispatchQueue(label: "com.local.FileRay.IPC.Accept", qos: .userInitiated)
+    private let clientQueue = DispatchQueue(label: "com.local.FileRay.IPC.Client", qos: .userInitiated, attributes: .concurrent)
     private let stateLock = NSLock()
     private var listenFD: Int32 = -1
     private var isRunning: Bool = false
@@ -376,7 +376,7 @@ public final class LocalIPCServer {
     }
 }
 
-/// 轻量级本地 Unix Socket 客户端，供 MCP stdio 桥接进程调用 Anything 主进程。
+/// 轻量级本地 Unix Socket 客户端，供 MCP stdio 桥接进程调用 FileRay 主进程。
 public enum LocalIPCClient {
     public static func send(
         request: [String: Any],
@@ -421,7 +421,7 @@ public enum LocalIPCClient {
         guard connectRes == 0 else {
             return [
                 "ok": false,
-                "error": "无法连接到 Anything 本地服务（\(socketPath)）。请确认 Anything 已启动并在「设置 → MCP 接口」中开启了本地 MCP 查询服务。"
+                "error": "无法连接到 FileRay 本地服务（\(socketPath)）。请确认 FileRay 已启动并在「设置 → MCP 接口」中开启了本地 MCP 查询服务。"
             ]
         }
 
@@ -448,7 +448,7 @@ public enum LocalIPCClient {
 
         guard let obj = try? JSONSerialization.jsonObject(with: responseData, options: []),
               let dict = obj as? [String: Any] else {
-            return ["ok": false, "error": "Invalid JSON response from Anything IPC server"]
+            return ["ok": false, "error": "Invalid JSON response from FileRay IPC server"]
         }
         return dict
     }

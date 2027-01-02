@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "Anything",
+    name: "FileRay",
     platforms: [
         .macOS(.v13)
     ],
     products: [
-        .executable(name: "Anything", targets: ["Anything"]),
-        .library(name: "AnythingCore", targets: ["AnythingCore"])
+        .executable(name: "FileRay", targets: ["FileRay"]),
+        .library(name: "FileRayCore", targets: ["FileRayCore"])
     ],
     targets: [
         .target(
-            name: "AnythingCore",
+            name: "FileRayCore",
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("Carbon"),
@@ -21,8 +21,8 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "Anything",
-            dependencies: ["AnythingCore"],
+            name: "FileRay",
+            dependencies: ["FileRayCore"],
             resources: [
                 .copy("Resources/AppIcon.png")
             ],
@@ -35,9 +35,9 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "AnythingTestRunner",
-            dependencies: ["AnythingCore"],
-            path: "Tests/AnythingTestRunner"
+            name: "FileRayTestRunner",
+            dependencies: ["FileRayCore"],
+            path: "Tests/FileRayTestRunner"
         )
     ]
 )

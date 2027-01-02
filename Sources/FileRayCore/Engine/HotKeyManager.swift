@@ -8,7 +8,7 @@ public final class HotKeyManager {
     private var eventHandlerRef: EventHandlerRef?
     private var onTrigger: (() -> Void)?
 
-    private static let hotKeyID = EventHotKeyID(signature: OSType(0x414E5954), id: 1) // "ANYT"
+    private static let hotKeyID = EventHotKeyID(signature: OSType(0x46524159), id: 1) // "FRAY"
 
     public init() {}
 

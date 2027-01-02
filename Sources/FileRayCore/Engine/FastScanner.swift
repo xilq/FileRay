@@ -203,7 +203,7 @@ public final class FastScanner {
 
         let group = DispatchGroup()
         let concurrentQueue = DispatchQueue(
-            label: "com.local.Anything.FastScanner.Workers",
+            label: "com.local.FileRay.FastScanner.Workers",
             qos: .userInitiated,
             attributes: .concurrent
         )

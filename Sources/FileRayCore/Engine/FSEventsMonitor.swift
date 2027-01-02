@@ -14,7 +14,7 @@ public final class FSEventsMonitor {
     }
 
     private var stream: FSEventStreamRef?
-    private let queue = DispatchQueue(label: "com.local.Anything.FSEvents", qos: .utility)
+    private let queue = DispatchQueue(label: "com.local.FileRay.FSEvents", qos: .utility)
     private let stateLock = NSLock()
     private var pendingPaths = Set<String>()
     private var debounceWorkItem: DispatchWorkItem?
@@ -117,7 +117,7 @@ public final class FSEventsMonitor {
         }
 
         let state = ReplayState(startID: eventID, completion: completion)
-        let replayQueue = DispatchQueue(label: "com.local.Anything.FSEvents.Replay", qos: .userInitiated)
+        let replayQueue = DispatchQueue(label: "com.local.FileRay.FSEvents.Replay", qos: .userInitiated)
 
         var context = FSEventStreamContext(
             version: 0,

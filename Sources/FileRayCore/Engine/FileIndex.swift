@@ -149,12 +149,12 @@ public final class FileIndex {
     }
 
     /// 索引快照魔数与格式版本号
-    private static let snapshotMagic: UInt32 = 0x414E5954 // "ANYT"
+    private static let snapshotMagic: UInt32 = 0x46524159 // "FRAY"
     private static let snapshotVersion: UInt32 = 1
 
     public static var snapshotURL: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("Anything", isDirectory: true)
+        let dir = appSupport.appendingPathComponent("FileRay", isDirectory: true)
         return dir.appendingPathComponent("index.bin")
     }
 

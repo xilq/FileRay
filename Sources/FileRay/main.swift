@@ -1,5 +1,5 @@
 import AppKit
-import AnythingCore
+import FileRayCore
 
 if CommandLine.arguments.contains("--mcp") {
     MCPBridge().runStdioLoop()

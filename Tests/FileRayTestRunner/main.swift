@@ -1,6 +1,6 @@
 import Foundation
 import Darwin
-import AnythingCore
+import FileRayCore
 
 // MARK: - 轻量级零依赖断言测试框架（兼容仅安装 Command Line Tools 的 CI/本地环境）
 
@@ -89,7 +89,7 @@ func runAllTests() {
 
     runTest("FileIndex.snapshotRoundTripAndUnicode") {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AnythingTests_\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FileRayTests_\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
         let snapURL = tempDir.appendingPathComponent("index.bin")
@@ -117,7 +117,7 @@ func runAllTests() {
 
     runTest("FileIndex.snapshotRejectsCorruptedAndForgedData") {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AnythingCorrupt_\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FileRayCorrupt_\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
@@ -182,7 +182,7 @@ func runAllTests() {
 
     runTest("FastScanner.optionsSymlinkLoopAndAccuracy") {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AnythingScan_\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FileRayScan_\(UUID().uuidString)", isDirectory: true)
         let fm = FileManager.default
         try fm.createDirectory(at: root.appendingPathComponent("docs"), withIntermediateDirectories: true)
         try fm.createDirectory(at: root.appendingPathComponent("excluded"), withIntermediateDirectories: true)
@@ -420,7 +420,7 @@ func runAllTests() {
 
     runTest("FastScanner.excludedExtensions") {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AnythingExtExcl_\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FileRayExtExcl_\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -441,7 +441,7 @@ func runAllTests() {
 
     runTest("FileIndex.snapshotAndIncrementalSync") {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AnythingSnap_\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FileRaySnap_\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
         let snapURL = tempDir.appendingPathComponent("index.bin")
@@ -509,7 +509,7 @@ func runAllTests() {
             ]
         )
 
-        let sockPath = "/tmp/anything_mcp_test_\(UUID().uuidString.prefix(8)).sock"
+        let sockPath = "/tmp/fileray_mcp_test_\(UUID().uuidString.prefix(8)).sock"
         let server = LocalIPCServer(
             fileIndex: index,
             socketPath: sockPath,
@@ -526,7 +526,7 @@ func runAllTests() {
         let bridge = MCPBridge(socketPath: sockPath)
 
         let initResp = bridge.handleJSONLine(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#)
-        expect(initResp?.contains("anything-mcp") == true, "initialize 应返回 serverInfo")
+        expect(initResp?.contains("fileray-mcp") == true, "initialize 应返回 serverInfo")
 
         let notifResp = bridge.handleJSONLine(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#)
         expect(notifResp == nil, "notification 不应返回响应")
@@ -575,7 +575,7 @@ private func percentile(_ sorted: [Double], _ p: Double) -> Double {
 }
 
 func runBenchmarks() {
-    let logDir = URL(fileURLWithPath: "/tmp/anything_bench", isDirectory: true)
+    let logDir = URL(fileURLWithPath: "/tmp/fileray_bench", isDirectory: true)
     try? FileManager.default.createDirectory(at: logDir, withIntermediateDirectories: true)
     let csvURL = logDir.appendingPathComponent("bench_samples.csv")
     var csvLines = ["scenario,iteration,elapsed_ms,rss_mb"]

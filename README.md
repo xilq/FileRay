@@ -1,8 +1,8 @@
-# Anything
+# FileRay
 
 原生 macOS 极速文件搜索工具（对标 Windows Everything），支持本地实时索引、毫秒级多核检索与只读本地 MCP 接口。
 
-![Anything 主界面](docs/screenshot.png)
+![FileRay 主界面](docs/screenshot.png)
 
 ## 核心特性
 
@@ -18,14 +18,14 @@
 .
 ├── Package.swift              # SwiftPM 包清单
 ├── Sources/
-│   ├── AnythingCore/          # 核心索引、扫描、搜索与 MCP 引擎库
+│   ├── FileRayCore/           # 核心索引、扫描、搜索与 MCP 引擎库
 │   │   ├── Engine/
 │   │   └── Models/
-│   └── Anything/              # 原生 AppKit 应用入口与界面
+│   └── FileRay/               # 原生 AppKit 应用入口与界面
 │       ├── Resources/
 │       └── UI/
 ├── Tests/
-│   └── AnythingTestRunner/    # 零依赖自动化回归测试与基准压测工具
+│   └── FileRayTestRunner/     # 零依赖自动化回归测试与基准压测工具
 ├── Packaging/                 # macOS .app 打包清单与图标资源
 │   ├── AppIcon.icns
 │   └── Info.plist
@@ -43,7 +43,7 @@
 ## 构建与打包
 
 ```bash
-# 编译 Release 并打包至 build/Anything.app（自动识别本机代码签名证书）
+# 编译 Release 并打包至 build/FileRay.app（自动识别本机代码签名证书）
 ./scripts/build_app.sh
 
 # 编译打包并自动启动 / 重启应用
@@ -55,7 +55,7 @@
 # 生成 .zip 分发压缩包
 ./scripts/build_app.sh --zip
 
-# 仅使用本机证书重签已有 build/Anything.app
+# 仅使用本机证书重签已有 build/FileRay.app
 ./scripts/build_app.sh --sign-only
 
 # 查看当前环境检测到的可用代码签名证书
@@ -68,21 +68,21 @@
 
 ```bash
 # 运行全部自动化回归测试
-./.build/release/AnythingTestRunner
+./.build/release/FileRayTestRunner
 
 # 运行 200k 条目性能与内存基准测试
-./.build/release/AnythingTestRunner --bench
+./.build/release/FileRayTestRunner --bench
 ```
 
 ## 本地 MCP 接入
 
-确保 Anything 主程序正在运行且在「设置 → MCP 接口」中开启服务，然后在 MCP 客户端（Claude Desktop / Cursor 等）配置：
+确保 FileRay 主程序正在运行且在「设置 → MCP 接口」中开启服务，然后在 MCP 客户端（Claude Desktop / Cursor 等）配置：
 
 ```json
 {
   "mcpServers": {
-    "anything": {
-      "command": "/path/to/Anything.app/Contents/MacOS/Anything",
+    "fileray": {
+      "command": "/Applications/FileRay.app/Contents/MacOS/FileRay",
       "args": ["--mcp"]
     }
   }

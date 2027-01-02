@@ -1,5 +1,5 @@
 import AppKit
-import AnythingCore
+import FileRayCore
 
 /// 4 标签页专业设置面板（常规 | 索引与排除 | 搜索与外观 | 自定义筛选器）
 final class SettingsWindowController: NSWindowController, NSTableViewDataSource, NSTableViewDelegate {
@@ -8,12 +8,16 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
     private let tabView = NSTabView()
 
     // 常规
-    private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "开机自动启动 Anything（LaunchAgent）", target: nil, action: nil)
+    private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "开机自动启动 FileRay（LaunchAgent）", target: nil, action: nil)
     private let scanOnStartupCheckbox = NSButton(checkboxWithTitle: "每次启动自动同步扫描磁盘，避免索引未同步", target: nil, action: nil)
     private let startHiddenCheckbox = NSButton(checkboxWithTitle: "启动时静默隐藏到菜单栏", target: nil, action: nil)
     private let idleSaverCheckbox = NSButton(checkboxWithTitle: "闲时节约内存（窗口隐藏超时后自动释放搜索加速缓存）", target: nil, action: nil)
     private let idleMinutesPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     private let fdaStatusLabel = NSTextField(labelWithString: "")
+    private let folderPermissionsContainer = NSStackView()
+    private let folderPermissionsListStack = NSStackView()
+    private var protectedFoldersCache: [ProtectedFolder] = []
+    private var folderStatesCache: [String: FolderAccessState] = [:]
 
     // 索引与排除
     private var includePaths: [String] = []
@@ -54,13 +58,13 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
         self.onSettingsSaved = onSettingsSaved
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 540),
+            contentRect: NSRect(x: 0, y: 0, width: 650, height: 600),
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered,
             defer: false
         )
-        window.title = "Anything 设置"
-        window.minSize = NSSize(width: 560, height: 460)
+        window.title = "FileRay 设置"
+        window.minSize = NSSize(width: 580, height: 520)
         window.center()
 
         super.init(window: window)
@@ -132,19 +136,90 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
         mcpCopyFeedbackLabel.stringValue = ""
     }
 
+    func refreshPermissionsIfVisible() {
+        guard window?.isVisible == true else { return }
+        refreshFDAStatus()
+    }
+
     private func refreshFDAStatus() {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let granted = FDAChecker.hasFullDiskAccess()
-            DispatchQueue.main.async {
-                guard let self else { return }
-                if granted {
-                    self.fdaStatusLabel.stringValue = "状态：已授予完全磁盘访问权限"
-                    self.fdaStatusLabel.textColor = .systemGreen
-                } else {
-                    self.fdaStatusLabel.stringValue = "状态：未授予（部分受保护目录将被跳过）"
-                    self.fdaStatusLabel.textColor = .systemOrange
+            let folders = FDAChecker.protectedFolders
+            var states: [String: FolderAccessState] = [:]
+            if !granted {
+                for folder in folders {
+                    states[folder.id] = FDAChecker.folderAccessState(for: folder, hasFullDiskAccess: false)
                 }
             }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.protectedFoldersCache = folders
+                self.folderStatesCache = states
+                if granted {
+                    self.fdaStatusLabel.stringValue = "状态：已授予完全磁盘访问权限（已覆盖所有受保护目录）"
+                    self.fdaStatusLabel.textColor = .systemGreen
+                    self.folderPermissionsContainer.isHidden = true
+                } else {
+                    self.fdaStatusLabel.stringValue = "状态：未授予（开启后可一次性覆盖下方所有目录，避免多次弹窗）"
+                    self.fdaStatusLabel.textColor = .systemOrange
+                    self.folderPermissionsContainer.isHidden = false
+                    self.rebuildFolderPermissionRows()
+                }
+            }
+        }
+    }
+
+    private func rebuildFolderPermissionRows() {
+        for view in folderPermissionsListStack.arrangedSubviews {
+            folderPermissionsListStack.removeArrangedSubview(view)
+            view.removeFromSuperview()
+        }
+
+        let visibleFolders = protectedFoldersCache.filter { folderStatesCache[$0.id] != .notPresent }
+        for (idx, folder) in visibleFolders.enumerated() {
+            let state = folderStatesCache[folder.id] ?? .notDetermined
+
+            let nameLabel = NSTextField(labelWithString: folder.displayName)
+            nameLabel.font = NSFont.systemFont(ofSize: 12)
+            nameLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+
+            let stateLabel = NSTextField(labelWithString: "")
+            stateLabel.font = NSFont.systemFont(ofSize: 11.5, weight: .medium)
+            stateLabel.alignment = .right
+
+            let actionTitle: String
+            switch state {
+            case .granted:
+                stateLabel.stringValue = "已授权"
+                stateLabel.textColor = .systemGreen
+                actionTitle = "管理 / 禁用…"
+            case .denied:
+                stateLabel.stringValue = "已拒绝"
+                stateLabel.textColor = .systemOrange
+                actionTitle = "重新授权…"
+            case .notDetermined:
+                stateLabel.stringValue = "未请求"
+                stateLabel.textColor = .secondaryLabelColor
+                actionTitle = "请求授权"
+            case .notPresent:
+                continue
+            }
+
+            let actionButton = NSButton(title: actionTitle, target: self, action: #selector(handleFolderPermissionAction(_:)))
+            actionButton.bezelStyle = .rounded
+            actionButton.controlSize = .small
+            actionButton.font = NSFont.systemFont(ofSize: 11.5)
+            actionButton.tag = idx
+            actionButton.identifier = NSUserInterfaceItemIdentifier(folder.id)
+
+            let row = NSStackView(views: [nameLabel, NSView(), stateLabel, actionButton])
+            row.orientation = .horizontal
+            row.alignment = .centerY
+            row.spacing = 10
+            row.translatesAutoresizingMaskIntoConstraints = false
+
+            folderPermissionsListStack.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: folderPermissionsListStack.widthAnchor).isActive = true
         }
     }
 
@@ -225,13 +300,64 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
         idleHint.font = NSFont.systemFont(ofSize: 11)
         idleHint.textColor = .secondaryLabelColor
 
-        let fdaHeader = makeSectionHeader("完全磁盘访问权限 (Full Disk Access)")
+        let fdaHeader = makeSectionHeader("磁盘访问权限")
         fdaStatusLabel.font = NSFont.systemFont(ofSize: 12)
-        let openFDAButton = NSButton(title: "打开系统设置…", target: self, action: #selector(openFDASettings))
+        fdaStatusLabel.lineBreakMode = .byTruncatingTail
+        let refreshPermButton = NSButton(title: "刷新状态", target: self, action: #selector(refreshPermissionsClicked))
+        refreshPermButton.bezelStyle = .rounded
+        let openFDAButton = NSButton(title: "完全磁盘访问设置…", target: self, action: #selector(openFDASettings))
         openFDAButton.bezelStyle = .rounded
-        let fdaRow = NSStackView(views: [fdaStatusLabel, NSView(), openFDAButton])
+        let fdaRow = NSStackView(views: [fdaStatusLabel, NSView(), refreshPermButton, openFDAButton])
         fdaRow.orientation = .horizontal
         fdaRow.alignment = .centerY
+        fdaRow.spacing = 8
+
+        // 未授予完全磁盘访问权限时，展示单目录权限状态与快捷授权/禁用入口
+        let folderSubHeader = NSTextField(labelWithString: "单目录访问权限（未开启完全磁盘访问时生效）")
+        folderSubHeader.font = NSFont.systemFont(ofSize: 11.5, weight: .semibold)
+        folderSubHeader.textColor = .secondaryLabelColor
+        let openFilesFoldersButton = NSButton(title: "文件与文件夹设置…", target: self, action: #selector(openFilesAndFoldersSettings))
+        openFilesFoldersButton.bezelStyle = .rounded
+        openFilesFoldersButton.controlSize = .small
+        let folderHeaderRow = NSStackView(views: [folderSubHeader, NSView(), openFilesFoldersButton])
+        folderHeaderRow.orientation = .horizontal
+        folderHeaderRow.alignment = .centerY
+
+        folderPermissionsListStack.orientation = .vertical
+        folderPermissionsListStack.alignment = .leading
+        folderPermissionsListStack.spacing = 6
+        folderPermissionsListStack.translatesAutoresizingMaskIntoConstraints = false
+
+        let folderBox = NSBox()
+        folderBox.boxType = .custom
+        folderBox.cornerRadius = 6
+        folderBox.borderWidth = 1
+        folderBox.borderColor = .separatorColor
+        folderBox.fillColor = NSColor.controlBackgroundColor.withAlphaComponent(0.5)
+        folderBox.contentViewMargins = NSSize(width: 10, height: 8)
+        folderBox.contentView?.addSubview(folderPermissionsListStack)
+        folderBox.translatesAutoresizingMaskIntoConstraints = false
+        if let boxContent = folderBox.contentView {
+            NSLayoutConstraint.activate([
+                folderPermissionsListStack.topAnchor.constraint(equalTo: boxContent.topAnchor),
+                folderPermissionsListStack.leadingAnchor.constraint(equalTo: boxContent.leadingAnchor),
+                folderPermissionsListStack.trailingAnchor.constraint(equalTo: boxContent.trailingAnchor),
+                folderPermissionsListStack.bottomAnchor.constraint(equalTo: boxContent.bottomAnchor)
+            ])
+        }
+
+        let folderHint = NSTextField(wrappingLabelWithString: "提示：已授权或已拒绝的目录可通过「系统设置 → 隐私与安全性」随时重新开启或关闭禁用；修改后返回本窗口会自动刷新状态。")
+        folderHint.font = NSFont.systemFont(ofSize: 11)
+        folderHint.textColor = .secondaryLabelColor
+
+        folderPermissionsContainer.orientation = .vertical
+        folderPermissionsContainer.alignment = .leading
+        folderPermissionsContainer.spacing = 6
+        folderPermissionsContainer.translatesAutoresizingMaskIntoConstraints = false
+        folderPermissionsContainer.addArrangedSubview(folderHeaderRow)
+        folderPermissionsContainer.addArrangedSubview(folderBox)
+        folderPermissionsContainer.addArrangedSubview(folderHint)
+        folderPermissionsContainer.isHidden = true
 
         let stack = NSStackView(views: [
             startupHeader,
@@ -246,22 +372,27 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
             makeSeparator(),
             fdaHeader,
             fdaRow,
+            folderPermissionsContainer,
             NSView()
         ])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 10
+        stack.spacing = 9
         stack.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(stack)
 
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 16),
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
             stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
-            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -16),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12),
             fdaRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             idleRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            idleHint.widthAnchor.constraint(equalTo: stack.widthAnchor)
+            idleHint.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            folderPermissionsContainer.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            folderHeaderRow.widthAnchor.constraint(equalTo: folderPermissionsContainer.widthAnchor),
+            folderBox.widthAnchor.constraint(equalTo: folderPermissionsContainer.widthAnchor),
+            folderHint.widthAnchor.constraint(equalTo: folderPermissionsContainer.widthAnchor)
         ])
         return container
     }
@@ -500,7 +631,7 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
         btnRow.spacing = 4
 
         let clientHeader = makeSectionHeader("客户端接入（Claude Desktop / Cursor / 其他 MCP 客户端）")
-        let execPath = Bundle.main.executablePath ?? "/Applications/Anything.app/Contents/MacOS/Anything"
+        let execPath = Bundle.main.executablePath ?? "/Applications/FileRay.app/Contents/MacOS/FileRay"
         let cmdHint = NSTextField(wrappingLabelWithString: "启动命令：\(execPath) --mcp\n本机 Socket：\(LocalIPCServer.defaultSocketPath)（仅当前用户 0600 权限，严格只读）")
         cmdHint.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         cmdHint.textColor = .secondaryLabelColor
@@ -665,6 +796,35 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
         FDAChecker.openSystemSettings()
     }
 
+    @objc private func openFilesAndFoldersSettings() {
+        FDAChecker.openFilesAndFoldersSettings()
+    }
+
+    @objc private func refreshPermissionsClicked() {
+        refreshFDAStatus()
+    }
+
+    @objc private func handleFolderPermissionAction(_ sender: NSButton) {
+        guard let folderID = sender.identifier?.rawValue,
+              let folder = protectedFoldersCache.first(where: { $0.id == folderID }) else {
+            return
+        }
+        let state = folderStatesCache[folder.id] ?? .notDetermined
+        switch state {
+        case .notDetermined:
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                _ = FDAChecker.requestFolderAccess(folder)
+                DispatchQueue.main.async {
+                    self?.refreshFDAStatus()
+                }
+            }
+        case .granted, .denied:
+            FDAChecker.openSettings(for: folder)
+        case .notPresent:
+            break
+        }
+    }
+
     private func chooseFolder(completion: @escaping (String) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -774,7 +934,7 @@ final class SettingsWindowController: NSWindowController, NSTableViewDataSource,
     }
 
     @objc private func copyMCPConfigJSON() {
-        let execPath = Bundle.main.executablePath ?? "/Applications/Anything.app/Contents/MacOS/Anything"
+        let execPath = Bundle.main.executablePath ?? "/Applications/FileRay.app/Contents/MacOS/FileRay"
         let json = MCPBridge.sampleMCPConfigJSON(executablePath: execPath)
         let pb = NSPasteboard.general
         pb.clearContents()

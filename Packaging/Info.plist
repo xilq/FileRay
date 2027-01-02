@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>Anything</string>
+    <string>FileRay</string>
     <key>CFBundleIdentifier</key>
-    <string>com.local.Anything</string>
+    <string>com.local.FileRay</string>
     <key>CFBundleName</key>
-    <string>Anything</string>
+    <string>FileRay</string>
     <key>CFBundleDisplayName</key>
-    <string>Anything</string>
+    <string>FileRay</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
